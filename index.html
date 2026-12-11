@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POS Dulcería</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- INICIO DE SESIÓN (1 USUARIO) -->
+  <main id="loginScreen" class="login-wrap" aria-label="Iniciar sesión">
+    <form id="loginForm" class="login-card">
+      <span class="login-badge">Operador único · Dulcería</span>
+      <div>
+        <h1 style="font-size: 1.75rem;">Iniciar sesión</h1>
+        <p class="subtitle">Accede a tu caja, inventario y reportes.</p>
+      </div>
+
+      <div id="loginError" class="error-msg" role="alert">Usuario o contraseña incorrectos.</div>
+
+      <div class="field">
+        <label for="loginUser">Usuario</label>
+        <input id="loginUser" class="input-control" type="text" placeholder="Ingresa tu usuario" autocomplete="username" required />
+      </div>
+
+      <div class="field">
+        <label for="loginPass">Contraseña</label>
+        <input id="loginPass" class="input-control" type="password" placeholder="Ingresa tu contraseña" autocomplete="current-password" required />
+      </div>
+
+      <label class="check-row">
+        <input id="rememberSession" type="checkbox" checked />
+        <span>Mantener sesión abierta en este navegador</span>
+      </label>
+
+      <button type="submit" class="primary-btn">Entrar al sistema</button>
+    </form>
+  </main>
+
+  <!-- APP PRINCIPAL -->
+  <div id="appShell" class="app-shell">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <!-- BARRA LATERAL DESPLEGABLE / CONTRAÍBLE -->
+    <aside id="sideNav" class="side-nav" aria-label="Barra lateral de opciones">
+      <div class="side-brand">
+        <div class="side-brand-top">
+          <div class="side-brand-text">
+            <div class="side-title">Dulcería POS</div>
+          </div>
+          <div class="side-header-actions">
+            <button type="button" id="toggleCollapseBtn" class="icon-btn btn-edit side-collapse-btn" title="Contraer barra lateral" aria-label="Contraer barra lateral">⇤</button>
+            <button type="button" id="closeSidebarBtn" class="icon-btn btn-edit side-close-btn" title="Cerrar menú" aria-label="Cerrar menú">✕</button>
+          </div>
+        </div>
+        <div class="prod-sub side-operator">Operador: <strong id="sideUserLabel">admin</strong></div>
+      </div>
+
+      <nav class="side-menu" aria-label="Secciones">
+        <button type="button" class="side-nav-item active" data-tab="inventario" title="Inventario"><span class="nav-icon">📦</span><span class="nav-label">Inventario</span></button>
+        <button type="button" class="side-nav-item" data-tab="agregar" title="Agregar"><span class="nav-icon">⊕</span><span class="nav-label">Agregar</span></button>
+        <button type="button" class="side-nav-item" data-tab="ventas" title="Ventas"><span class="nav-icon">🛍</span><span class="nav-label">Ventas</span></button>
+        <button type="button" class="side-nav-item" data-tab="resumen" title="Resumen"><span class="nav-icon">◔</span><span class="nav-label">Resumen</span></button>
+        <button type="button" class="side-nav-item" data-tab="reportes" title="Reportes"><span class="nav-icon">📊</span><span class="nav-label">Reportes</span></button>
+        <button type="button" class="side-nav-item" data-tab="historial" title="Historial"><span class="nav-icon">🕒</span><span class="nav-label">Historial</span></button>
+        <button type="button" class="side-nav-item" data-tab="ajustes" title="Ajustes"><span class="nav-icon">⚙</span><span class="nav-label">Ajustes</span></button>
+      </nav>
+
+      <div class="side-footer">
+        <button type="button" id="sideThemeBtn" class="btn-secondary side-action-btn" title="Cambiar tema"><span class="footer-icon">🌙</span><span class="footer-label">Modo oscuro</span></button>
+        <button type="button" id="sideLogoutBtn" class="btn-sm btn-cancel side-action-btn" title="Cerrar sesión"><span class="footer-icon">⎋</span><span class="footer-label">Cerrar sesión</span></button>
+      </div>
+    </aside>
+
+    <div class="app-container">
+      <button type="button" id="floatingExpandBtn" class="floating-expand-btn" title="Abrir barra lateral" aria-label="Abrir barra lateral">☰</button>
+      <div id="feedbackBox" class="feedback" role="status"></div>
+
+      <!-- 1. INVENTARIO -->
+      <section id="screen-inventario" class="screen active" aria-label="Inventario">
+        <div class="top-bar">
+          <div class="title-with-menu">
+            <button type="button" class="menu-toggle-btn" data-open-sidebar aria-label="Abrir menú">☰</button>
+            <div>
+              <h1>Inventario</h1>
+              <div class="subtitle" id="invSubtitle">0 productos registrados</div>
+            </div>
+          </div>
+          <button type="button" class="fab-add" id="quickAddBtn" title="Nuevo producto">+</button>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-top">
+            <span class="hero-label">Ganancia neta proyectada</span>
+            <span class="margin-pill" id="invMarginPill">↗ 0.0%</span>
+          </div>
+          <div class="hero-amount" id="invProjGain">$0.00</div>
+          <div class="hero-stats">
+            <div>
+              <div class="stat-mini-label">Inversión</div>
+              <div class="stat-mini-val" id="invCost">$0.00</div>
+            </div>
+            <div class="divider-v"></div>
+            <div>
+              <div class="stat-mini-label">Ingresos</div>
+              <div class="stat-mini-val" id="invRevenue">$0.00</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="search-box">
+          <span aria-hidden="true">🔍</span>
+          <input id="invSearch" type="search" placeholder="Buscar producto" autocomplete="off" />
+        </div>
+
+        <div class="filter-row">
+          <button type="button" class="chip inv-chip active" data-filter="todos">Todos</button>
+          <button type="button" class="chip inv-chip" data-filter="buen">Buen margen</button>
+          <button type="button" class="chip inv-chip" data-filter="bajo">Margen bajo</button>
+        </div>
+
+        <div class="section-head">
+          <span>Productos</span>
+          <span id="invVisibleCount">0</span>
+        </div>
+
+        <div id="invList" class="stack-list"></div>
+      </section>
+
+      <!-- 2. AGREGAR PRODUCTO -->
+      <section id="screen-agregar" class="screen" aria-label="Agregar">
+        <div class="title-with-menu">
+          <button type="button" class="menu-toggle-btn" data-open-sidebar aria-label="Abrir menú">☰</button>
+          <div>
+            <h1>Agregar</h1>
+            <div class="subtitle">Registra un nuevo dulce en tu inventario</div>
+          </div>
+        </div>
+
+        <form id="productForm" class="card">
+          <div class="field">
+            <label for="prodName">Nombre del producto</label>
+            <input id="prodName" class="input-control" type="text" placeholder="Ej. Paleta payaso" required />
+          </div>
+
+          <div class="image-box">
+            <div class="field">
+              <label for="prodImageFile">Imagen del dulce (archivo o enlace)</label>
+              <input id="prodImageFile" class="input-control" type="file" accept="image/*" />
+            </div>
+            <div class="field">
+              <input id="prodImageUrl" class="input-control" type="url" placeholder="O pega aquí la URL de una imagen (https://...)" />
+            </div>
+            <div class="image-preview-row">
+              <div id="newProdImgPreview" class="img-preview-box">🍬</div>
+              <div style="flex: 1;">
+                <div class="prod-sub" style="margin-top: 0;">Vista previa del producto</div>
+                <button type="button" id="clearNewImgBtn" class="btn-sm btn-cancel" style="margin-top: 6px;">Quitar imagen</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="prodQty">Cantidad (piezas)</label>
+              <input id="prodQty" class="input-control" type="number" min="1" step="1" placeholder="Ej. 20" required />
+            </div>
+            <div class="field">
+              <label for="prodMinStock">Alerta stock mín.</label>
+              <input id="prodMinStock" class="input-control" type="number" min="0" step="1" value="10" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Costo y venta</label>
+            <div class="sub-toggle">
+              <button type="button" class="sub-btn active" data-pricing="lote">Total del lote</button>
+              <button type="button" class="sub-btn" data-pricing="pieza">Por pieza</button>
+            </div>
+          </div>
+
+          <div id="loteInputs">
+            <div class="field" style="margin-bottom: 10px;">
+              <label for="costLot">Costo del lote</label>
+              <input id="costLot" class="input-control" type="number" min="0" step="0.01" placeholder="0.00" />
+            </div>
+            <div class="field">
+              <label for="saleLot">Venta del lote</label>
+              <input id="saleLot" class="input-control" type="number" min="0" step="0.01" placeholder="0.00" />
+            </div>
+          </div>
+
+          <div id="piezaInputs" style="display: none;">
+            <div class="field" style="margin-bottom: 10px;">
+              <label for="costUnit">Costo por pieza</label>
+              <input id="costUnit" class="input-control" type="number" min="0" step="0.01" placeholder="0.00" />
+            </div>
+            <div class="field">
+              <label for="saleUnit">Venta por pieza</label>
+              <input id="saleUnit" class="input-control" type="number" min="0" step="0.01" placeholder="0.00" />
+            </div>
+          </div>
+
+          <div class="calc-preview">
+            <div class="calc-row"><span>Precio por pieza</span><strong id="prevUnitPrice">$0.00</strong></div>
+            <div class="calc-row"><span>Costo por pieza</span><strong id="prevUnitCost">$0.00</strong></div>
+            <div class="calc-row"><span>Ganancia proyectada</span><strong id="prevGain" style="color: var(--pink-dark);">$0.00</strong></div>
+          </div>
+
+          <button type="submit" class="primary-btn">Agregar producto</button>
+        </form>
+      </section>
+
+      <!-- 3. VENTAS -->
+      <section id="screen-ventas" class="screen" aria-label="Ventas">
+        <div class="title-with-menu">
+          <button type="button" class="menu-toggle-btn" data-open-sidebar aria-label="Abrir menú">☰</button>
+          <div>
+            <div class="eyebrow">Caja</div>
+            <h1>Ventas</h1>
+            <div class="subtitle">Arma el ticket del cliente y cobra por pieza</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="field">
+            <label for="saleQuickSearch">Acceso rápido por dulce</label>
+            <input id="saleQuickSearch" class="input-control" type="search" placeholder="Filtrar dulces..." autocomplete="off" />
+          </div>
+          <div id="saleQuickGrid" class="quick-candy-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="field">
+            <label for="saleProduct">Dulce a vender</label>
+            <select id="saleProduct" class="input-control"></select>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="salePieces">Cantidad (piezas)</label>
+              <input id="salePieces" class="input-control" type="number" min="1" step="1" value="1" />
+            </div>
+            <div class="field">
+              <label for="saleMethod">Método de pago</label>
+              <select id="saleMethod" class="input-control">
+                <option value="Efectivo">Efectivo</option>
+                <option value="Transferencia">Transferencia</option>
+                <option value="Tarjeta">Tarjeta</option>
+              </select>
+            </div>
+          </div>
+
+          <span id="stockHint" class="subtitle" style="font-size: 0.8rem;"></span>
+          <span id="stockError" class="warn-text"></span>
+
+          <button type="button" id="addToBasketBtn" class="btn-secondary">+ Agregar al ticket</button>
+
+          <div id="basketList" class="stack-list"></div>
+
+          <div id="cashReceivedRow" class="field">
+            <label for="saleReceived">Monto recibido (efectivo)</label>
+            <input id="saleReceived" class="input-control" type="number" min="0" step="0.50" placeholder="0.00" />
+          </div>
+
+          <div class="calc-preview">
+            <div class="calc-row"><span>Piezas en ticket</span><strong id="basketPiecesDisp">0</strong></div>
+            <div class="calc-row"><span>Total del ticket</span><strong id="basketTotalDisp">$0.00</strong></div>
+            <div class="calc-row"><span>Cambio estimado</span><strong id="basketChangeDisp">$0.00</strong></div>
+            <div class="calc-row"><span>Ganancia estimada</span><strong id="basketGainDisp" style="color: var(--pink-dark);">$0.00</strong></div>
+          </div>
+
+          <button type="button" id="submitSaleBtn" class="primary-btn" disabled>Cobrar y registrar venta</button>
+        </div>
+      </section>
+
+      <!-- 4. RESUMEN -->
+      <section id="screen-resumen" class="screen" aria-label="Resumen">
+        <div class="title-with-menu">
+          <button type="button" class="menu-toggle-btn" data-open-sidebar aria-label="Abrir menú">☰</button>
+          <div>
+            <h1>Resumen</h1>
+            <div class="subtitle">Cómo va tu negocio hoy</div>
+          </div>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-label">Ganancia real de hoy</div>
+          <div class="hero-amount" id="todayGain">$0.00</div>
+          <div class="hero-stats">
+            <div>
+              <div class="stat-mini-label">Ingreso neto</div>
+              <div class="stat-mini-val" id="todayIncome">$0.00</div>
+            </div>
+            <div class="divider-v"></div>
+            <div>
+              <div class="stat-mini-label">Piezas vendidas</div>
+              <div class="stat-mini-val" id="todayPieces">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="padding: 13px 15px;">
+          <div class="calc-row"><span>Efectivo hoy</span><strong id="todayCash">$0.00</strong></div>
+          <div class="calc-row"><span>Transferencia / Tarjeta hoy</span><strong id="todayDigital">$0.00</strong></div>
+        </div>
+
+        <div class="metrics-grid">
+          <article class="metric-card">
+            <div class="icon-badge badge-blue">🧾</div>
+            <div class="metric-title">Vendido en total</div>
+            <div class="metric-value" id="totalSold">$0.00</div>
+          </article>
+          <article class="metric-card">
+            <div class="icon-badge badge-pink">📈</div>
+            <div class="metric-title">Ganancia acumulada</div>
+            <div class="metric-value" id="accumGain">$0.00</div>
+          </article>
+          <article class="metric-card">
+            <div class="icon-badge badge-amber">📦</div>
+            <div class="metric-title">Inversión en stock</div>
+            <div class="metric-value" id="stockInv">$0.00</div>
+          </article>
+          <article class="metric-card">
+            <div class="icon-badge badge-indigo">⏳</div>
+            <div class="metric-title">Ganancia por vender</div>
+            <div class="metric-value" id="gainToSell">$0.00</div>
+          </article>
+        </div>
+
+        <div class="section-head">
+          <h2 class="section-title">Por reabastecer</h2>
+          <label style="font-size: 0.8rem; color: var(--muted);">
+            Umbral:
+            <select id="restockThresholdSelect" class="input-control" style="width: auto; padding: 5px 8px; font-size: 0.8rem;">
+              <option value="5">≤ 5 pzas</option>
+              <option value="10" selected>≤ 10 pzas</option>
+              <option value="15">≤ 15 pzas</option>
+            </select>
+          </label>
+        </div>
+        <div id="restockList" class="stack-list"></div>
+      </section>
+
+      <!-- 5. REPORTES -->
+      <section id="screen-reportes" class="screen" aria-label="Reportes">
+        <div class="title-with-menu">
+          <button type="button" class="menu-toggle-btn" data-open-sidebar aria-label="Abrir menú">☰</button>
+          <div>
+            <h1>Reportes</h1>
+            <div class="subtitle" id="repSalesCount">0 ventas registradas</div>
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <button type="button" class="chip rep-chip active" data-range="7d">Últimos 7 días</button>
+          <button type="button" class="chip rep-chip" data-range="hoy">Hoy</button>
+          <button type="button" class="chip rep-chip" data-range="todo">Todo</button>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi-card"><div class="kpi-label">Ingresos</div><div class="kpi-val val-income" id="repIncome">$0.00</div></div>
+          <div class="kpi-card"><div class="kpi-label">Costo</div><div class="kpi-val val-cost" id="repCost">$0.00</div></div>
+          <div class="kpi-card"><div class="kpi-label">Ganancia</div><div class="kpi-val val-profit" id="repProfit">$0.00</div></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Últimos 7 días</h2>
+          <div class="legend">
+            <span><span class="dot dot-income"></span>Ingreso</span>
+            <span><span class="dot dot-profit"></span>Ganancia</span>
+          </div>
+          <svg id="weekChart" class="chart-svg" viewBox="0 0 460 190"></svg>
+          <div id="dayDetail" class="day-detail">Toca o pasa el cursor sobre un día</div>
+        </div>
+
+        <h2 class="section-title">Ganancia por producto</h2>
+        <div id="productGainsList" class="stack-list"></div>
+      </section>
+
+      <!-- 6. HISTORIAL -->
+      <section id="screen-historial" class="screen" aria-label="Historial">
+        <div class="top-bar">
+          <div class="title-with-menu">
+            <button type="button" class="menu-toggle-btn" data-open-sidebar aria-label="Abrir menú">☰</button>
+            <div>
+              <h1>Historial</h1>
+              <div class="subtitle" id="histSub">0 ventas registradas</div>
+            </div>
+          </div>
+          <button type="button" class="close-cash-btn" id="openClosureBtn">Cerrar caja</button>
+        </div>
+
+        <div class="search-box">
+          <span aria-hidden="true">🔍</span>
+          <input id="histSearch" type="search" placeholder="Buscar por dulce o folio" autocomplete="off" />
+        </div>
+
+        <div class="filter-row">
+          <button type="button" class="chip hist-chip active" data-status="todas">Todas</button>
+          <button type="button" class="chip hist-chip" data-status="completada">Completadas</button>
+          <button type="button" class="chip hist-chip" data-status="cancelada">Canceladas</button>
+        </div>
+
+        <div id="salesList" class="stack-list"></div>
+
+        <h2 class="section-title">Cierres de caja</h2>
+        <div id="closuresList" class="stack-list"></div>
+      </section>
+
+      <!-- 7. AJUSTES / PERFIL -->
+      <section id="screen-ajustes" class="screen" aria-label="Ajustes">
+        <div class="title-with-menu">
+          <button type="button" class="menu-toggle-btn" data-open-sidebar aria-label="Abrir menú">☰</button>
+          <div>
+            <div class="eyebrow">Perfil</div>
+            <h1>Ajustes</h1>
+            <div class="subtitle">Apariencia, sesión y credenciales del sistema</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="setting-row">
+            <div>
+              <div class="prod-name">Modo oscuro</div>
+              <div class="prod-sub" id="themeStatusText">Desactivado (tema claro)</div>
+            </div>
+            <button type="button" id="darkModeToggle" class="switch-btn" role="switch" aria-checked="false" aria-label="Alternar modo oscuro"></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="setting-row">
+            <div>
+              <div class="prod-name">Sesión activa</div>
+              <div class="prod-sub">Operador: <strong id="activeUserLabel">admin</strong></div>
+            </div>
+            <button type="button" id="logoutBtn" class="btn-secondary">Cerrar sesión</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="prod-name">Cambiar usuario y contraseña</div>
+          <div class="prod-sub">Actualiza las credenciales del operador único.</div>
+
+          <form id="changeCredentialsForm" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+            <div class="field">
+              <label for="newUsername">Nuevo usuario</label>
+              <input id="newUsername" class="input-control" type="text" placeholder="Ej. admin" autocomplete="username" required />
+            </div>
+            <div class="field">
+              <label for="currentPassword">Contraseña actual</label>
+              <input id="currentPassword" class="input-control" type="password" placeholder="Ingresa tu contraseña actual" autocomplete="current-password" required />
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label for="newPassword">Nueva contraseña</label>
+                <input id="newPassword" class="input-control" type="password" placeholder="Mínimo 4 caracteres" autocomplete="new-password" />
+              </div>
+              <div class="field">
+                <label for="confirmNewPassword">Confirmar contraseña</label>
+                <input id="confirmNewPassword" class="input-control" type="password" placeholder="Repite la nueva clave" autocomplete="new-password" />
+              </div>
+            </div>
+            <button type="submit" class="primary-btn">Guardar credenciales</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="prod-name">Catálogo inicial</div>
+          <div class="prod-sub">Restaura los 4 dulces de ejemplo si deseas reiniciar el inventario base.</div>
+          <button type="button" id="resetDemoBtn" class="btn-secondary" style="width: fit-content;">Restaurar dulces base</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Confirmación animada al cobrar venta -->
+  <div id="saleSuccessOverlay" class="sale-confirm-overlay" role="status" aria-live="polite">
+    <div class="sale-confirm-card">
+      <div class="confirm-check-badge">✓</div>
+      <div class="eyebrow">Cobro completado</div>
+      <div id="confirmAmountText" class="confirm-amount">$0.00</div>
+      <div id="confirmDetailText" class="subtitle" style="margin-top: 0;">Venta registrada y stock actualizado</div>
+    </div>
+  </div>
+
+  <!-- Modal editar producto -->
+  <div id="editProductModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <form id="editProductForm" class="modal-box">
+      <h3>Editar producto</h3>
+      <div class="field"><label for="editName">Nombre</label><input id="editName" class="input-control" type="text" required /></div>
+
+      <div class="image-box">
+        <div class="field"><label for="editImageFile">Cambiar imagen (archivo o URL)</label><input id="editImageFile" class="input-control" type="file" accept="image/*" /></div>
+        <div class="field"><input id="editImageUrl" class="input-control" type="url" placeholder="https://..." /></div>
+        <div class="image-preview-row">
+          <div id="editProdImgPreview" class="img-preview-box">🍬</div>
+          <button type="button" id="clearEditImgBtn" class="btn-sm btn-cancel">Quitar imagen</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field"><label for="editUnits">Piezas</label><input id="editUnits" class="input-control" type="number" min="0" step="1" required /></div>
+        <div class="field"><label for="editMinStock">Stock mín.</label><input id="editMinStock" class="input-control" type="number" min="0" step="1" required /></div>
+      </div>
+      <div class="two-col">
+        <div class="field"><label for="editCost">Costo total</label><input id="editCost" class="input-control" type="number" min="0" step="0.01" required /></div>
+        <div class="field"><label for="editPrice">Venta c/u</label><input id="editPrice" class="input-control" type="number" min="0" step="0.01" required /></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="cancelEditBtn">Cancelar</button>
+        <button type="submit" class="primary-btn">Guardar cambios</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal cierre de caja -->
+  <div id="closureModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <form id="closureForm" class="modal-box">
+      <h3>Cierre de caja</h3>
+      <div class="calc-preview">
+        <div class="calc-row"><span>Ventas sin cerrar</span><strong id="clsSalesCount">0</strong></div>
+        <div class="calc-row"><span>Ingreso total</span><strong id="clsIncome">$0.00</strong></div>
+        <div class="calc-row"><span>Efectivo esperado</span><strong id="clsExpectedCash">$0.00</strong></div>
+        <div class="calc-row"><span>Ganancia del corte</span><strong id="clsGain" style="color: var(--pink-dark);">$0.00</strong></div>
+      </div>
+      <div class="two-col">
+        <div class="field"><label for="clsOpening">Fondo inicial</label><input id="clsOpening" class="input-control" type="number" min="0" step="0.50" value="0.00" /></div>
+        <div class="field"><label for="clsCounted">Efectivo contado</label><input id="clsCounted" class="input-control" type="number" min="0" step="0.50" value="0.00" /></div>
+      </div>
+      <div class="calc-row" style="font-size: 0.9rem;"><span>Diferencia en caja</span><strong id="clsDiff">$0.00</strong></div>
+      <div class="field"><label for="clsNote">Nota (opcional)</label><input id="clsNote" class="input-control" type="text" placeholder="Ej. Corte de la tarde" /></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="cancelClosureBtn">Cancelar</button>
+        <button type="submit" id="confirmClosureBtn" class="primary-btn">Confirmar cierre</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal ticket -->
+  <div id="ticketModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="ticket-header">
+        <div class="eyebrow">Comprobante de venta</div>
+        <h3>Dulcería POS</h3>
+        <div id="ticketMeta" class="subtitle" style="font-size: 0.82rem;"></div>
+      </div>
+      <div id="ticketBody" style="display: flex; flex-direction: column; gap: 8px;"></div>
+      <div id="ticketExtra" style="display: flex; flex-direction: column; gap: 4px; font-size: 0.86rem; color: var(--muted);"></div>
+      <div class="ticket-total"><span>Total</span><span id="ticketTotal">$0.00</span></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="closeTicketBtn">Cerrar</button>
+        <button type="button" class="primary-btn" id="printTicketBtn">Imprimir ticket</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
